@@ -3485,3 +3485,31 @@ button[data-tt-sync-label]::after,
     line-height: 1.25;
     font-weight: 500;
 }
+
+/* v1.18.49 输入框上面角色卡按钮排成一行：缩小一点、不换行，放不下就左右滑；两头 auto 边距让少的时候照样居中（用户 2026-12-13：「重新排个版」） */
+#send_form #qr--bar {
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+#send_form #qr--bar::-webkit-scrollbar { display: none; }
+#send_form #qr--bar > :first-child { margin-left: auto; }
+#send_form #qr--bar > :last-child { margin-right: auto; }
+#send_form #qr--bar > .qr--buttons {
+    flex: 0 0 auto;
+    flex-wrap: nowrap !important;
+    width: auto !important;
+    margin-top: 0;
+    margin-bottom: 0;
+    gap: 6px;
+}
+#send_form #qr--bar .qr--button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: .85em;
+    padding: 3px 9px;
+}

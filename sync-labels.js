@@ -4,8 +4,12 @@
 // 不改按钮内部节点，避免同 React 重绘打架：
 // - 手机端：下载 →「从电脑拉到手机」｜上传 →「从手机传到电脑」
 // - 电脑端：下载 →「从手机拉到电脑」｜上传 →「从电脑传到手机」
+// v1.18.49：1.18.48 盯整页（连字的改动一起盯），页面一动就把整页的字（含全部聊天记录）读一遍，
+// 打字时输入法卡死、一个字都打不上（用户 2026-12-13，豆包输入法）。改成只看弹窗：
+// 有弹窗冒出来、或者点了一下时，才去弹窗里找同步面板；不再读整页，也不再盯文字改动。
 
 const ATTR = 'data-tt-sync-label';
+const PANEL_SEL = 'dialog, .popup, [role="dialog"], .tt-sync-panel, .sync-panel';
 
 let observer = null;
 let timer = null;
@@ -35,18 +39,7 @@ function isSyncPanelRoot(el) {
 }
 
 function findSyncContainers() {
-    const candidates = document.querySelectorAll('dialog, .popup, [role="dialog"], .tt-sync-panel, .sync-panel');
-    const out = [];
-    for (const el of candidates) {
-        if (isSyncPanelRoot(el)) out.push(el);
-    }
-    if (!out.length && isSyncPanelRoot(document.body)) {
-        // 兜底：若同步面板未挂在 dialog 上，只找紧包「设备」和「同步偏好」的最小外层容器
-        for (const div of document.querySelectorAll('body > div, #app div')) {
-            if (isSyncPanelRoot(div) && ![...div.children].some(isSyncPanelRoot)) out.push(div);
-        }
-    }
-    return out;
+    return [...document.querySelectorAll(PANEL_SEL)].filter(isSyncPanelRoot);
 }
 
 export function applySyncLabels() {
@@ -79,6 +72,9 @@ export function applySyncLabels() {
     return count;
 }
 
+let followTimers = [];
+
+// 弹窗刚冒出来时里面的内容可能还没画完，过一会儿再补看两次
 function schedule() {
     if (timer) return;
     const now = Date.now();
@@ -97,16 +93,36 @@ function schedule() {
     }, 80);
 }
 
+function scheduleWithFollowUps() {
+    schedule();
+    followTimers.forEach(clearTimeout);
+    followTimers = [400, 1200].map((ms) => setTimeout(schedule, ms));
+}
+
+// 新加进来的节点里有没有弹窗：只看这一个节点，不读字
+function hasPanel(node) {
+    if (node?.nodeType !== 1) return false;
+    return node.matches(PANEL_SEL) || !!node.querySelector(PANEL_SEL);
+}
+
+// 点了一下（比如点「同步中…」「取消」）时，按钮的字会变；页面上没弹窗就什么都不做
+function onClick() {
+    if (document.querySelector(PANEL_SEL)) scheduleWithFollowUps();
+}
+
 export function initSyncLabels() {
     cleanupSyncLabels();
     if (!document.body) return;
     applySyncLabels();
     observer = new MutationObserver((records) => {
-        // 忽略自己改 data-tt-sync-label 或 title 触发的属性变化
-        const relevant = records.some((r) => r.type === 'childList' || r.type === 'characterData');
-        if (relevant) schedule();
+        for (const r of records) {
+            for (const node of r.addedNodes) {
+                if (hasPanel(node)) { scheduleWithFollowUps(); return; }
+            }
+        }
     });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('click', onClick, true);
 }
 
 export function cleanupSyncLabels() {
@@ -118,6 +134,9 @@ export function cleanupSyncLabels() {
         clearTimeout(timer);
         timer = null;
     }
+    followTimers.forEach(clearTimeout);
+    followTimers = [];
+    document.removeEventListener('click', onClick, true);
     document.querySelectorAll?.(`[${ATTR}]`)?.forEach((el) => el.removeAttribute(ATTR));
 }
 

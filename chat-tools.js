@@ -20,6 +20,8 @@ const BOTTOM_MENU_ID = 'option_tt_bottom';
 const PROMPTS_MENU_ID = 'option_tt_prompts';
 const PROMPT_KEY = 'tt_deepen';
 const VAR_BUTTONS = ['重新处理变量', '重新读取初始变量'];
+// v1.18.49 默认只收这几个变量按钮，别的角色卡按钮都留外面（用户 2026-12-13：「额外模型解析跟增量校正额外模型解析，这两个可以隐藏掉」）
+const DEFAULT_HIDDEN_BUTTONS = ['重试额外模型解析', '增量校正额外模型解析', ...VAR_BUTTONS];
 const HIDE_CLASS = 'tt-varbtn-hidden';
 const EMPTY_BAR = 'tt-qrbar-empty';
 const ctx = () => globalThis.SillyTavern?.getContext?.();
@@ -88,10 +90,12 @@ let bound = false;
 
 function settings() {
     const all = ctx()?.extensionSettings;
-    if (!all) return { varsInMenu: true, qrPinnedButtons: [], deepenButton: true, sendTakeover: true, deepenPrompt: DEEPEN_3, deepenTextPrompt: DEEPEN_TEXT_3, sendPrompt: SEND_3, pushPrompt: PUSH_3 };
+    if (!all) return { varsInMenu: true, qrHiddenButtons: [...DEFAULT_HIDDEN_BUTTONS], deepenButton: true, sendTakeover: true, deepenPrompt: DEEPEN_3, deepenTextPrompt: DEEPEN_TEXT_3, sendPrompt: SEND_3, pushPrompt: PUSH_3 };
     const s = all[EXTENSION_KEY] = all[EXTENSION_KEY] || {};
     if (typeof s.varsInMenu !== 'boolean') s.varsInMenu = true;
-    if (!Array.isArray(s.qrPinnedButtons)) s.qrPinnedButtons = [];
+    // v1.18.48 是「全收、勾了才放外面」（qrPinnedButtons），1.18.49 改成「只收名单上的」，旧勾选不用了
+    if (!Array.isArray(s.qrHiddenButtons)) s.qrHiddenButtons = [...DEFAULT_HIDDEN_BUTTONS];
+    delete s.qrPinnedButtons;
     if (typeof s.deepenButton !== 'boolean') s.deepenButton = true;
     if (typeof s.hideAgentButton !== 'boolean') s.hideAgentButton = true;
     if (typeof s.sendTakeover !== 'boolean') s.sendTakeover = true;
@@ -115,26 +119,26 @@ function settings() {
 }
 const save = () => ctx()?.saveSettingsDebounced?.();
 
-// ---------------------------------------------------------------- 角色卡底部脚本按钮收纳：默认藏进收纳箱，勾「放外面」才露出来
+// ---------------------------------------------------------------- 角色卡底部脚本按钮收纳：只收名单上的（默认那两个额外模型解析按钮），收纳箱里勾「放外面」就露出来
 
 function varButtons() {
     return [...document.querySelectorAll('#send_form #qr--bar .qr--button')].filter((el) => VAR_BUTTONS.includes((el.textContent || '').trim()));
 }
 
-function pinnedButtonSet() {
-    const list = settings().qrPinnedButtons;
+function hiddenButtonSet() {
+    const list = settings().qrHiddenButtons;
     return new Set(Array.isArray(list) ? list : []);
 }
 
 export function listQrBarButtons() {
-    const pinned = pinnedButtonSet();
+    const hidden = hiddenButtonSet();
     const seen = new Set();
     const out = [];
     for (const el of document.querySelectorAll('#send_form #qr--bar .qr--button')) {
         const name = (el.textContent || '').trim();
         if (!name || seen.has(name)) continue;
         seen.add(name);
-        out.push({ name, pinned: pinned.has(name) });
+        out.push({ name, pinned: !hidden.has(name) });
     }
     return out;
 }
@@ -143,10 +147,10 @@ export function setQrButtonPinned(name, pinned) {
     const trimmed = String(name ?? '').trim();
     if (!trimmed) return;
     const s = settings();
-    const cur = Array.isArray(s.qrPinnedButtons) ? s.qrPinnedButtons : [];
-    s.qrPinnedButtons = pinned
-        ? [...new Set([...cur, trimmed])]
-        : cur.filter((x) => x !== trimmed);
+    const cur = Array.isArray(s.qrHiddenButtons) ? s.qrHiddenButtons : [];
+    s.qrHiddenButtons = pinned
+        ? cur.filter((x) => x !== trimmed)
+        : [...new Set([...cur, trimmed])];
     save();
     applyBar();
 }
@@ -166,11 +170,8 @@ function applyBar() {
     if (!on) {
         document.querySelectorAll(`.${HIDE_CLASS}`).forEach((el) => el.classList.remove(HIDE_CLASS));
     } else {
-        const pinned = pinnedButtonSet();
-        const shouldHide = (el) => {
-            const name = (el.textContent || '').trim();
-            return !name || !pinned.has(name);
-        };
+        const hidden = hiddenButtonSet();
+        const shouldHide = (el) => hidden.has((el.textContent || '').trim());
         for (const group of document.querySelectorAll('#send_form #qr--bar .qr--buttons')) {
             const btns = [...group.querySelectorAll('.qr--button')];
             const hideGroup = btns.length > 0 && btns.every(shouldHide);
@@ -576,7 +577,7 @@ function mountPanel() {
       <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
     </div>
     <div class="inline-drawer-content">
-      <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" id="tt-ct-vars"> <span>角色卡按钮收进 ≡「额外模型」</span></label>${tip('输入框上面角色卡自带的那排脚本按钮（如「重新处理变量」「重新读取初始变量」等）默认收进 ≡ 菜单「额外模型 → 文字与变量 → 卡按钮收纳箱」里；想留外面的可以在收纳箱里勾「放外面」。')}</div>
+      <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" id="tt-ct-vars"> <span>变量按钮收进 ≡「额外模型」</span></label>${tip('输入框上面「重试额外模型解析」「增量校正额外模型解析」这类变量按钮收进 ≡ 菜单「额外模型 → 文字与变量 → 卡按钮收纳箱」里，别的角色卡按钮留在外面、排成一行。收纳箱里每个按钮都能勾「放外面」或取消。')}</div>
       <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" id="tt-ct-deepen"> <span>深入按钮</span></label>${tip('输入框上面快捷工具那一排的「深入」。点了另起一条新回复，AI 围着眼下这场戏写深一条，把人物立起来。输入框里先写几句（比如「我送了她一支玉簪」），点深入就当成这一轮的补充一起带上，不会作为你的消息发出去。')}</div>
       <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" id="tt-ct-agent"> <span>藏掉 Agent 按钮</span></label>${tip('发送按钮左边那个原子图标（TauriTavern 的 Agent 模式）。Agent 模式开着时按钮照常显示，方便关掉。')}</div>
       <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" id="tt-ct-send"> <span>接管发送</span></label>${tip('写了字点发送：带上「写好这一轮」，照你写的走、写得好看。空着点发送：另起一条新回复，带上「往下走」，不再接着上一条续写。关掉就是酒馆原来的发送。')}</div>
