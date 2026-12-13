@@ -295,30 +295,10 @@ function applyQuietToast() {
     const style = document.createElement('style');
     style.id = QUIET_STYLE_ID;
     style.textContent = 'body.tt-autoimg-quiet #toast-container > .toast:has(.action-loader-toast[data-slug="sd-image-generation"]) { display: none !important; }'
-        + ' #tt-autoimg-cast .tt-cast-row, :where(.tt-img-unified .tt-cast-row) { border: 1px solid var(--SmartThemeBorderColor); border-radius: 8px; padding: 6px; margin: 6px 0; text-align: left; }'
-        + ' #tt-autoimg-cast .tt-cast-head, :where(.tt-img-unified .tt-cast-head) { display: flex; gap: 8px; align-items: center; }'
-        + ' #tt-autoimg-cast .tt-cast-head img, :where(.tt-img-unified .tt-cast-head img) { width: 64px; height: 88px; object-fit: cover; border-radius: 6px; flex: none; }'
-        + ' #tt-autoimg-cast textarea, #tt-autoimg-cast input, :where(.tt-img-unified .tt-cast-row textarea, .tt-img-unified .tt-cast-row input, .tt-img-unified .tt-cast-add-form input) { width: 100%; box-sizing: border-box; margin-top: 4px; }'
-        + ' :where(.tt-img-unified) { text-align: left; }'
-        + ' :where(.tt-img-unified .tt-em-head) { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }'
-        + ' :where(.tt-img-unified .tt-em-head h3) { margin: 0; }'
-        + ' :where(.tt-img-unified .tt-em-toolbar) { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }'
-        + ' :where(.tt-img-unified .tt-em-chip) { margin: 0; padding: 6px 10px; border-radius: 999px; font-size: .9em; width: auto; }'
-        + ' :where(.tt-img-unified .tt-em-chip.is-on) { border-color: rgba(143, 211, 168, .65); background: rgba(143, 211, 168, .14); color: #8fd3a8; }'
-        + ' :where(.tt-img-unified .tt-em-drawer) { margin-top: 8px; padding: 10px; border: 1px solid var(--SmartThemeBorderColor); border-radius: 10px; }'
-        + ' .tt-img-unified .tt-em-drawer[hidden], .tt-img-unified .tt-cast-add-form[hidden] { display: none !important; }'
-        + ' :where(.tt-img-unified .tt-em-sep) { border: 0; border-top: 1px solid var(--SmartThemeBorderColor); margin: 12px 0; opacity: .5; }'
-        + ' :where(.tt-img-unified .tt-em-section) { margin-bottom: 14px; }'
-        + ' :where(.tt-img-unified .tt-em-sec-head) { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }'
-        + ' :where(.tt-img-unified .tt-em-sec-head h4) { margin: 0; }'
-        + ' :where(.tt-img-unified .tt-cast-add-btn) { margin-left: auto; }'
-        + ' :where(.tt-img-unified .tt-cast-add-form) { padding: 8px; margin: 6px 0; border: 1px solid var(--SmartThemeBorderColor); border-radius: 8px; }'
-        + ' :where(.tt-img-unified .tt-em-chatpics) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }'
-        + ' :where(.tt-img-unified .tt-em-pic) { border: 1px solid var(--SmartThemeBorderColor); border-radius: 8px; overflow: hidden; background: rgba(0,0,0,.18); display: flex; flex-direction: column; }'
-        + ' :where(.tt-img-unified .tt-em-pic img) { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; }'
-        + ' :where(.tt-img-unified .tt-em-pic-meta) { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 6px; font-size: .82em; }'
-        + ' :where(.tt-img-unified .tt-em-pic-save) { margin: 0; padding: 3px 8px; font-size: .9em; width: auto; }'
-        + ' :where(.tt-img-unified .tt-em-empty) { grid-column: 1 / -1; opacity: .7; padding: 8px 0; display: block; }'
+        + ' #tt-autoimg-cast .tt-cast-row { border: 1px solid var(--SmartThemeBorderColor); border-radius: 8px; padding: 6px; margin: 6px 0; }'
+        + ' #tt-autoimg-cast .tt-cast-head { display: flex; gap: 8px; align-items: center; }'
+        + ' #tt-autoimg-cast .tt-cast-head img { width: 64px; height: 88px; object-fit: cover; border-radius: 6px; }'
+        + ' #tt-autoimg-cast textarea, #tt-autoimg-cast input { width: 100%; margin-top: 4px; }'
         // 干净看图：图片铺满气泡宽度，点图不放大，图上酒馆自带的两排按钮（上面放大 / 说明 / 删除，下面「< 1/1 >」翻图）都藏起来，只留右上角「存到手机」。
         // 手机上图和字铺到右边、最后一条底下给「>」留位置，在 style.css 的 v1.16.0 那段
         + ' body.tt-autoimg-clean .mes .mes_img_container { width: 100%; }'
@@ -378,23 +358,11 @@ async function requestWithTarget(context, target, messages, maxTokens) {
     }, { presetName: undefined }, true, null);
 }
 
-function currentProfileName(s = settings()) {
-    if (!s?.autoImageProfile) return '';
-    return profiles().find((p) => p.id === s.autoImageProfile)?.name || '';
-}
-
-export function getImageSummary() {
-    const s = settings();
-    if (!s.autoImageEnabled) return '关着';
-    const name = currentProfileName(s);
-    return '开着' + (name ? ' · ' + name : '');
-}
-
 // maxTokens 给得宽：会先「想」的模型（如 deepseek-v4.1-flash）想的那段也算回复长度，给小了只剩思考、答案是空的
 async function askModel(context, messages, maxTokens) {
     const s = settings();
     if (!s.autoImageProfile || !profiles().some((p) => p.id === s.autoImageProfile)) {
-        throw new Error('先在「出图」面板顶上的「写词模型」里选一个写画图词的模型');
+        throw new Error('先在魔法棒「出图」→「写词模型和显示」里选一个写画图词的模型');
     }
     const target = findTarget(s.autoImageProfile);
     if (!target && !context.ConnectionManagerRequestService?.sendRequest) throw new Error('这个版本的酒馆没有「连接配置」请求接口');
@@ -589,9 +557,9 @@ async function saveCast() {
 
 // ---------------------------------------------------------------- 生图
 
-async function draw(context, prompt, force = false) {
-    // 自动配图看总开关；手动补画最后一条、手动改/新加定妆照传 force=true，无需强制先开自动配图总开关
-    if (!force && !settings().autoImageEnabled) throw new Error('出图关着，先在「出图」里打开');
+async function draw(context, prompt) {
+    // v1.18.35 出图只剩一个开关（用户 10-20：「就一个开关……关以后就不要再老报错了」）：关着时手动补图、重出定妆照也不画
+    if (!settings().autoImageEnabled) throw new Error('出图关着，先在魔法棒「出图」里打开');
     const sd = context.SlashCommandParser?.commands?.sd;
     if (!sd?.callback) throw new Error('没找到酒馆自带的图像生成（/sd），先在扩展里打开「图像生成」');
     const url = await sd.callback({ quiet: 'true' }, prompt);
@@ -683,20 +651,19 @@ async function drawAndAttach(id, type, job = latestJob, force = false) {
 
     const prompt = buildPrompt(plan, known, settings().autoImagePresetId);
     const mark = markOf(message);
-    const url = await draw(context, prompt, force);
+    const url = await draw(context, prompt);
     if (url) {
         const got = attach(context, id, message, url, prompt, mark);
         if (got === 'regen') toast('warning', '配图画好了，但这条已经重新生成成新的一版，没贴上');
         if (got === 'gone') toast('warning', '配图画好了，但这条消息找不到了（删了或换了聊天），没贴上');
-        if (got === 'ok') renderUnifiedChatPics();
     }
     await context.saveChat();
 
-    // 定妆照放最后画、不贴进聊天，只在「出图」面板里看；有新消息等着就先让它
+    // 定妆照放最后画、不贴进聊天，只在魔法棒「看定妆照」里看；有新消息等着就先让它
     if (s.autoImagePortrait) {
         for (const [name] of fresh) {
             if (stale(job)) break;
-            const p = await draw(context, portraitPrompt(known[name].look, await portraitDress(context, name, known[name])), force);
+            const p = await draw(context, portraitPrompt(known[name].look, await portraitDress(context, name, known[name])));
             if (p && known[name]) { known[name].portrait = p; await saveCast(); }
         }
     }
@@ -731,7 +698,6 @@ function syncToggleUi() {
     const on = !!settings().autoImageEnabled;
     const box = document.getElementById('tt-autoimg-on');
     if (box && box.checked !== on) box.checked = on;
-    if (unifiedBox?.isConnected) unifiedBox.ttRefreshToolbar?.();
     // v1.18.35 起魔法棒里是「出图」那一条（tt-image-hub-wand），开着时图标亮
     document.getElementById('tt-image-hub-wand')?.classList.toggle('tt-wand-on', on);
     document.dispatchEvent(new CustomEvent(WAND_REFRESH_EVENT));
@@ -763,11 +729,11 @@ async function reviseLook(name, request) {
     entry.look = look;
     if (json) for (const k of ['outfit', 'setting', 'mood']) entry[k] = cleanTags(json[k] || '');
     await saveCast();
-    const url = await draw(context, portraitPrompt(look, await portraitDress(context, name, entry)), true);
+    const url = await draw(context, portraitPrompt(look, await portraitDress(context, name, entry)));
     if (url) {
         entry.portrait = url;
         await saveCast();
-        toast('success', `「${name}」改好了，新的定妆照已更新`);
+        toast('success', `「${name}」改好了，魔法棒「看定妆照」里那一行有新的定妆照`);
     }
 }
 
@@ -870,35 +836,12 @@ function settingsHtml() {
 </div>`;
 }
 
-function renderCastInto(box) {
+function renderCast() {
+    const box = castPanel?.querySelector('#tt-autoimg-cast');
     if (!box) return;
-    // 重绘前记下各角色输入框里还没提交的字与当前光标，避免后台定妆照画完刷新时冲掉正在打的字
-    const drafts = new Map();
-    let focusedName = '';
-    let focusedSel = '';
-    let selStart = null;
-    let selEnd = null;
-    box.querySelectorAll('.tt-cast-row').forEach((row) => {
-        const n = row.dataset.name;
-        if (!n) return;
-        const askEl = row.querySelector('.tt-cast-ask');
-        const lookEl = row.querySelector('.tt-cast-look');
-        if (document.activeElement === askEl) {
-            focusedName = n; focusedSel = '.tt-cast-ask';
-            selStart = askEl.selectionStart; selEnd = askEl.selectionEnd;
-        } else if (document.activeElement === lookEl) {
-            focusedName = n; focusedSel = '.tt-cast-look';
-            selStart = lookEl.selectionStart; selEnd = lookEl.selectionEnd;
-        }
-        drafts.set(n, {
-            ask: askEl ? askEl.value : '',
-            lookEditing: document.activeElement === lookEl ? lookEl.value : null,
-        });
-    });
-
     const entries = Object.entries(cast());
     if (!entries.length) {
-        box.innerHTML = '<small class="tt-em-empty">还没有定好长相的角色。配第一张图时会自动建，也可以点上面「＋ 新加角色定妆照」先建。</small>';
+        box.innerHTML = '<small>还没有定好长相的角色。配第一张图时会自动建。</small>';
         return;
     }
     box.innerHTML = entries.map(([name, c]) => `
@@ -906,34 +849,12 @@ function renderCastInto(box) {
   <div class="tt-cast-head">${c.portrait ? `<img src="${esc(c.portrait)}" alt="">` : ''}<b>${esc(name)}</b></div>
   <textarea class="text_pole tt-cast-look" rows="3">${esc(c.look)}</textarea>
   <small class="tt-cast-dress">定妆照衣服：${c.outfit ? esc([c.outfit, c.setting].filter(Boolean).join('｜')) : '没定，每次按这张卡的年代换一套'}</small>
-  <input class="text_pole tt-cast-ask" placeholder="输中文跟写词额外模型对话改长相或衣服（如：熟女一点、短发栗色、穿现代OL装；写「衣服随便」就每次换）">
+  <input class="text_pole tt-cast-ask" placeholder="想怎么改（中文），比如：熟女一点，短发栗色，穿现代 OL 装；写「衣服随便」就每次换">
   <div class="flex-container">
     <div class="menu_button tt-cast-redo">按这个改，再出一张定妆照</div>
     <div class="menu_button tt-cast-del">删掉这个角色</div>
   </div>
 </div>`).join('');
-
-    box.querySelectorAll('.tt-cast-row').forEach((row) => {
-        const n = row.dataset.name;
-        const d = drafts.get(n);
-        if (!d) return;
-        const askEl = row.querySelector('.tt-cast-ask');
-        if (askEl && d.ask) askEl.value = d.ask;
-        const lookEl = row.querySelector('.tt-cast-look');
-        if (lookEl && d.lookEditing !== null) lookEl.value = d.lookEditing;
-    });
-    if (focusedName && focusedSel) {
-        const target = [...box.querySelectorAll('.tt-cast-row')].find((r) => r.dataset.name === focusedName)?.querySelector(focusedSel);
-        if (target) {
-            target.focus();
-            try { if (selStart !== null) target.setSelectionRange(selStart, selEnd); } catch { /* ignore */ }
-        }
-    }
-}
-
-function renderCast() {
-    renderCastInto(castPanel?.querySelector('#tt-autoimg-cast'));
-    if (unifiedBox?.isConnected) renderCastInto(unifiedBox.querySelector('.tt-cast-list'));
 }
 
 async function onCastClick(event) {
@@ -944,14 +865,12 @@ async function onCastClick(event) {
         // 删东西一律先问（v1.16.5）：这一行连定妆照一起没了，手滑点到找不回来
         if (!await confirmPopup(`删掉「${name}」？这个角色的长相和定妆照都会没了。`)) return;
         delete cast()[name];
-        await saveCast();
+        saveCast();
         return;
     }
     if (event.target.closest('.tt-cast-redo')) {
-        const askInput = row.querySelector('.tt-cast-ask');
-        const ask = askInput.value.trim();
-        if (!ask) { toast('info', '先在中文输入框里写一句想怎么改'); return; }
-        askInput.value = '';
+        const ask = row.querySelector('.tt-cast-ask').value.trim();
+        if (!ask) { toast('info', '先在「想怎么改」里写一句'); return; }
         toast('info', `开始改「${name}」，大约一分钟出新定妆照`);
         enqueue(() => reviseLook(name, ask), '改长相');
     }
@@ -967,32 +886,25 @@ function onCastChange(event) {
     saveCast();
 }
 
-function fillProfileSelect(select, empty) {
+function fillProfiles() {
+    const select = document.getElementById('tt-autoimg-profile');
     if (!select) return;
     const s = settings();
     const list = profiles();
     // 列表没变就不动它：手机上一按下就重写选项，原生下拉可能弹不出来
     const sig = list.map((p) => p.group + p.id + '=>' + p.name).join(' ;; ');
-    if (select.dataset.sig !== sig || !select.options.length) {
-        select.dataset.sig = sig;
-        const groups = ['连接配置文件', '模型'].map((g) => {
-            const items = list.filter((p) => p.group === g);
-            return items.length ? `<optgroup label="${g}">` + items.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('') + '</optgroup>' : '';
-        });
-        select.innerHTML = '<option value="">（未选）</option>' + groups.join('');
-    }
+    if (select.dataset.sig === sig && select.options.length) return;
+    select.dataset.sig = sig;
+    const groups = ['连接配置文件', '模型'].map((g) => {
+        const items = list.filter((p) => p.group === g);
+        return items.length ? `<optgroup label="${g}">` + items.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('') + '</optgroup>' : '';
+    });
+    select.innerHTML = '<option value="">（未选）</option>' + groups.join('');
     select.value = list.some((p) => p.id === s.autoImageProfile) ? s.autoImageProfile : '';
-    if (empty) empty.hidden = !!list.length;
-}
-
-function fillProfiles() {
-    fillProfileSelect(document.getElementById('tt-autoimg-profile'), document.getElementById('tt-autoimg-empty'));
     const hint = document.getElementById('tt-autoimg-hint');
     if (hint) hint.dataset.tip = '选一个便宜的模型（比如 DeepSeek），它读正文、写画图用的提示词。「连接配置文件」和「模型」两类都能选，跟「API 连接」页那个下拉框是同一批。';
-    if (unifiedBox?.isConnected) {
-        fillProfileSelect(unifiedBox.querySelector('.tt-em-profile-select'), unifiedBox.querySelector('.tt-em-profile-empty'));
-        unifiedBox.ttRefreshToolbar?.();
-    }
+    const empty = document.getElementById('tt-autoimg-empty');
+    if (empty) empty.hidden = !!list.length;
 }
 
 // 改提示词那一块：扩展设置里一份，魔法棒弹窗里一份，两边改的是同一份设置
@@ -1255,7 +1167,7 @@ function getCastPanel() {
     return castPanel;
 }
 
-export async function openCastPopup() {
+async function openCastPopup() {
     const context = ctx();
     if (!context?.callGenericPopup) { toast('info', '弹不出窗口'); return; }
     const panel = getCastPanel();
@@ -1287,48 +1199,12 @@ async function openSettingsPopup() {
     }
 }
 
-// ---------------------------------------------------------------- 出图整合面板（魔法棒「出图」与 ≡ → 额外模型 → 出图 共用）
+// ---------------------------------------------------------------- 魔法棒「出图」（v1.18.35）
+// 用户 10-20：魔法棒里出图的 5 条（改配图提示词、看定妆照、自动配图设置、自动配图开关、出图套餐）太散，
+// 「整合成一个按钮，点击就出图……进去以后做成那种卡片形状的」。只剩一个开关「出图」：开 = 每条正文自动配一张、也能手动补；
+// 关 = 什么图都不出，也不弹连不上电脑的红框。各张卡还是打开原来那几个弹窗，功能没改。
 let openTaocanPopup = null;
 export function setTaocanOpener(fn) { openTaocanPopup = fn; }
-
-let unifiedBox = null;
-
-const NEW_ROLE_PROMPT = `You create one adult woman's initial appearance tags and optional portrait outfit for an anime image model that reads Danbooru tags.
-You get her name, an optional character card, and the user's Chinese description (which may be empty).
-Build her fixed appearance (look): age feel (she is always an adult: young adult woman, woman in her twenties, mature woman, milf and so on), beautiful detailed face, face shape, eye shape and color, skin tone, body (unless described otherwise: large breasts, narrow waist, wide hips, curvy), hair color, hair length and style, and one distinctive mark if fitting.
-If the user's description mentions clothes or accessories, put them in outfit; background, place or era in setting; expression, pose or attitude in mood. If not mentioned, leave outfit, setting and mood empty "".
-Reply with JSON only, no explanation: {"look": "...", "outfit": "...", "setting": "...", "mood": "..."}. All values are English tags, lowercase, comma-separated. look has no clothing and no expression. Never write lighting or color grading (no warm, dim, dark, moody).`;
-
-async function createCastRole(name, request) {
-    const context = ctx();
-    const char = context?.characters?.[context?.characterId];
-    const parts = [`Name: ${name}`];
-    if (char?.description) parts.push(`Character card:\n${plainText(char.description).slice(0, 1200)}`);
-    if (char?.scenario) parts.push(`Scenario:\n${plainText(char.scenario).slice(0, 400)}`);
-    parts.push(`User description in Chinese: ${request || '(not specified, infer from character card or invent an attractive adult woman)'}`);
-    const reply = await askModel(context, [
-        { role: 'system', content: NEW_ROLE_PROMPT },
-        { role: 'user', content: parts.join('\n\n') },
-    ], 3000);
-    const json = parseJsonReply(reply);
-    const look = cleanTags(json?.look || reply.split('\n').filter((l) => l.includes(',')).sort((a, b) => b.length - a.length)[0] || reply);
-    vlog('定妆照', `新加「${name}」\n你写的：${request || '（留空，按角色卡生成）'}\n生成长相：${look}｜衣服 ${json?.outfit || ''}｜背景 ${json?.setting || ''}｜神态 ${json?.mood || ''}`);
-    if (look.split(',').length < 3) throw new Error('生成角色长相没成功：' + reply.slice(0, 80));
-    const entry = cast()[name] = {
-        look,
-        portrait: '',
-        outfit: cleanTags(json?.outfit || ''),
-        setting: cleanTags(json?.setting || ''),
-        mood: cleanTags(json?.mood || ''),
-    };
-    await saveCast();
-    const url = await draw(context, portraitPrompt(entry.look, await portraitDress(context, name, entry)), true);
-    if (url && cast()[name]) {
-        cast()[name].portrait = url;
-        await saveCast();
-        toast('success', `「${name}」的定妆照画好了`);
-    }
-}
 
 function lastStoryId() {
     const chat = ctx()?.chat || [];
@@ -1338,257 +1214,79 @@ function lastStoryId() {
 }
 
 function drawLast() {
+    if (!settings().autoImageEnabled) { toast('info', '出图关着，先把上面的开关打开'); return; }
     const id = lastStoryId();
     if (id < 0) { toast('info', '这个聊天里还没有正文'); return; }
     toast('info', '开始配图，大约一分钟');
     enqueue(() => drawAndAttachForce(id), '手动配图');
 }
 
-function collectChatPics(limit = 24) {
-    const chat = ctx()?.chat || [];
-    const pics = [];
-    for (let i = chat.length - 1; i >= 0 && pics.length < limit; i--) {
-        const media = chat[i]?.extra?.media;
-        if (!Array.isArray(media) || !media.length) continue;
-        for (let j = media.length - 1; j >= 0 && pics.length < limit; j--) {
-            const m = media[j];
-            if (m?.url && (!m.type || m.type === 'image')) {
-                pics.push({ floor: i, src: m.url });
-            }
-        }
-    }
-    return pics;
+function hubCards() {
+    const s = settings();
+    const presetName = presetById(s.autoImagePresetId, s)?.name;
+    const profile = s.autoImageProfile ? profiles().find((p) => p.id === s.autoImageProfile)?.name : '';
+    const people = Object.keys(cast() || {}).length;
+    return [
+        { key: 'taocan', icon: 'fa-layer-group', name: '出图套餐', desc: '电脑上的套餐和版本，点一下换上；看最近出的图', now: '', open: () => openTaocanPopup?.() },
+        { key: 'cast', icon: 'fa-id-badge', name: '看定妆照', desc: '这张卡每个角色长什么样，能改长相、重出', now: people ? `${people} 个角色` : '还没有角色', open: openCastPopup },
+        { key: 'prompt', icon: 'fa-pen-to-square', name: '提示词风格', desc: '挑一套、改字、复制、恢复原版', now: presetName ? `正在用：${presetName}` : '', open: openPromptPopup },
+        { key: 'settings', icon: 'fa-sliders', name: '写词模型和显示', desc: '用哪个模型写画图词；画图时弹不弹提示、图铺不铺满', now: profile || '还没选写词模型', open: openSettingsPopup },
+    ];
 }
 
-function renderChatPicsInto(box) {
-    if (!box) return;
-    const pics = collectChatPics(24);
-    if (!pics.length) {
-        box.innerHTML = '<small class="tt-em-empty">当前聊天还没有生成过配图</small>';
-        return;
-    }
-    box.innerHTML = pics.map((p) => `
-<div class="tt-em-pic" data-floor="${p.floor}">
-  <img src="${esc(p.src)}" alt="第 ${p.floor} 楼" loading="lazy">
-  <div class="tt-em-pic-meta">
-    <span class="tt-em-pic-floor">第 ${p.floor} 楼</span>
-    <button type="button" class="menu_button tt-em-pic-save" data-src="${esc(p.src)}">存到手机</button>
-  </div>
-</div>`).join('');
-}
-
-function renderUnifiedChatPics() {
-    if (unifiedBox?.isConnected) renderChatPicsInto(unifiedBox.querySelector('.tt-em-chatpics'));
-}
-
-export async function openImageUnifiedPopup(opts = {}) {
-    const context = ctx();
-    if (!context?.callGenericPopup) { toast('info', '弹不出窗口'); return; }
-
-    const box = document.createElement('div');
-    box.className = 'tt-autoimg tt-em-popup tt-img-unified';
-    const hasBack = typeof opts?.onBack === 'function';
-
-    box.innerHTML = `
-<div class="tt-em-head tt-tip-row">
-  ${hasBack ? '<button type="button" class="menu_button tt-em-back">‹ 返回</button>' : ''}
-  <h3>出图</h3>${tip('这里集中管自动配图、写词额外模型、提示词风格、角色定妆照和本局配图预览。开着「出图」时每条新正文自动配一张；关着时平时不出图也不弹连不上电脑的红框，点「补画最后一条」或改定妆照仍能单画。')}
+function hubHtml() {
+    const on = !!settings().autoImageEnabled;
+    const url = String(ctx()?.extensionSettings?.sd?.comfy_url || '').replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    const cards = hubCards().map((c) => `<div class="tt-hub-card menu_button" data-key="${c.key}"><i class="fa-solid ${c.icon}"></i><b>${c.name}</b><small>${c.desc}</small>${c.now ? `<span class="tt-hub-now">${c.now}</span>` : ''}</div>`).join('');
+    return `<h3>出图</h3>
+<div class="tt-hub-switch${on ? ' tt-hub-on' : ''}">
+  <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" id="tt-hub-on"${on ? ' checked' : ''}> <span>出图</span></label>${tip('开着：每条正文写完自动配一张图，也能点下面「给最后一条配一张」手动补。关着：什么图都不出，也不弹「连不上电脑出图」的红框。手机上按住半秒才切换，防手滑。')}</div>
+  <small>${on ? '开着：每条正文自动配一张' : '关着：不出图，也不报错'}${url ? `　画图的电脑：${url}` : ''}</small>
 </div>
-<div class="tt-em-toolbar"></div>
-<div class="tt-em-drawer" hidden>
-  <div class="tt-tip-row"><label>写画图词的模型</label>${tip('选一个便宜快速的模型（比如 DeepSeek），它读正文、写画图用的英文提示词，不会切换你当前聊天的主连接。「连接配置文件」和「模型」两类都能选。')}</div>
-  <select class="text_pole tt-em-profile-select"></select>
-  <small class="tt-em-profile-empty" hidden>还没有能选的模型：先在「API 连接」里连上 DeepSeek，存成连接配置文件或模型</small>
-  <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" class="tt-em-chk-portrait"> <span>新角色补定妆照</span></label>${tip('新角色第一次出场后自动补画一张定妆照，不贴进聊天，直接显示在下面「模特 · 定妆照」里。手机上按住半秒才切换，防手滑。')}</div>
-  <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" class="tt-em-chk-quiet"> <span>画图不弹提示</span></label>${tip('画图时酒馆会一直挂着一条「正在生成图像…」，挡着看正文。勾上就不弹它，出错的红色提示照样弹。')}</div>
-  <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" class="tt-em-chk-clean"> <span>图铺满气泡</span></label>${tip('聊天里的图铺满气泡宽度，点图不放大，图上只留右上角一个「存到手机」按钮。')}</div>
-</div>
-<hr class="tt-em-sep">
-<div class="tt-em-section tt-em-cast-sec">
-  <div class="tt-em-sec-head tt-tip-row">
-    <h4>模特 · 定妆照</h4>${tip('这张角色卡里每个角色的脸、发型、身材定在这里，之后每张配图都照这个画，新开聊天也是这一套。英文标签可直接改，也能在中文框里跟写词额外模型对话改长相或换定妆照衣服。')}
-    <button type="button" class="menu_button tt-em-chip tt-cast-add-btn">＋ 新加角色定妆照</button>
-  </div>
-  <div class="tt-cast-add-form" hidden>
-    <input type="text" class="text_pole tt-cast-new-name" placeholder="角色名字（要跟正文里叫的一样，如：林婉茹）">
-    <input type="text" class="text_pole tt-cast-new-desc" placeholder="用中文描述外貌和衣服（如：成熟御姐，黑长直，穿素白旗袍；留空则按角色卡生成）">
-    <div class="flex-container">
-      <button type="button" class="menu_button tt-cast-new-ok">确定</button>
-      <button type="button" class="menu_button tt-cast-new-cancel">取消</button>
-    </div>
-  </div>
-  <div class="tt-cast-list"></div>
-</div>
-<div class="tt-em-section tt-em-pics-sec">
-  <div class="tt-em-sec-head tt-tip-row">
-    <h4>当前聊天配图预览</h4>
-  </div>
-  <div class="tt-em-chatpics"></div>
+<div class="tt-hub-body${on ? '' : ' tt-hub-off'}">
+  <div class="tt-hub-grid">${cards}</div>
+  <div class="menu_button tt-hub-act" data-act="last"><i class="fa-solid fa-wand-magic-sparkles"></i> 给最后一条配一张</div>
+  <div class="menu_button tt-hub-act" data-act="sd"><i class="fa-solid fa-paintbrush"></i> 自己挑着画一张（酒馆自带菜单）</div>
 </div>`;
-
-    const toolbar = box.querySelector('.tt-em-toolbar');
-    const drawer = box.querySelector('.tt-em-drawer');
-    const profileSelect = box.querySelector('.tt-em-profile-select');
-    const profileEmpty = box.querySelector('.tt-em-profile-empty');
-    const chkPortrait = box.querySelector('.tt-em-chk-portrait');
-    const chkQuiet = box.querySelector('.tt-em-chk-quiet');
-    const chkClean = box.querySelector('.tt-em-chk-clean');
-    const addForm = box.querySelector('.tt-cast-add-form');
-    const newNameInput = box.querySelector('.tt-cast-new-name');
-    const newDescInput = box.querySelector('.tt-cast-new-desc');
-    const castList = box.querySelector('.tt-cast-list');
-    const chatPics = box.querySelector('.tt-em-chatpics');
-
-    const closeThisDialog = () => {
-        const dlg = box.closest('dialog');
-        const ok = dlg?.querySelector('.popup-button-ok') || box.parentElement?.querySelector('.popup-button-ok');
-        if (ok) ok.click();
-        else dlg?.close?.();
-    };
-
-    const renderToolbar = () => {
-        const s = settings();
-        const on = !!s.autoImageEnabled;
-        const modelText = currentProfileName(s) || '未选';
-        const presetShort = shortName(presetById(s.autoImagePresetId, s)?.name || '默认');
-        toolbar.innerHTML = [
-            `<button type="button" class="menu_button tt-em-chip${on ? ' is-on' : ''}" data-act="toggle">出图：${on ? '开' : '关'}</button>`,
-            `<button type="button" class="menu_button tt-em-chip${!drawer.hidden ? ' is-on' : ''}" data-act="model">写词模型：${esc(modelText)}</button>`,
-            `<button type="button" class="menu_button tt-em-chip" data-act="prompt">提示词风格：${esc(presetShort)}</button>`,
-            `<button type="button" class="menu_button tt-em-chip" data-act="taocan">电脑套餐与图库</button>`,
-            `<button type="button" class="menu_button tt-em-chip" data-act="last">补画最后一条</button>`,
-            `<button type="button" class="menu_button tt-em-chip" data-act="sd">酒馆自带画图</button>`,
-        ].join('');
-    };
-
-    const syncDrawerValues = () => {
-        const s = settings();
-        fillProfileSelect(profileSelect, profileEmpty);
-        chkPortrait.checked = !!s.autoImagePortrait;
-        chkQuiet.checked = !!s.autoImageQuietToast;
-        chkClean.checked = !!s.autoImageCleanView;
-    };
-
-    box.ttRefreshToolbar = renderToolbar;
-    syncDrawerValues();
-    renderToolbar();
-    renderCastInto(castList);
-    renderChatPicsInto(chatPics);
-
-    if (hasBack) {
-        box.querySelector('.tt-em-back')?.addEventListener('click', () => {
-            closeThisDialog();
-            setTimeout(() => opts.onBack(), 250);
-        });
-    }
-
-    toolbar.addEventListener('click', async (event) => {
-        const chip = event.target.closest?.('.tt-em-chip');
-        if (!chip) return;
-        const act = chip.dataset.act;
-        if (act === 'toggle') {
-            const s = settings();
-            s.autoImageEnabled = !s.autoImageEnabled;
-            if (!s.autoImageEnabled) latestJob++;
-            save();
-            syncToggleUi();
-            vlog('配图', `出图开关 → ${s.autoImageEnabled ? '开' : '关'}（出图整合面板）`);
-            renderToolbar();
-        } else if (act === 'model') {
-            drawer.hidden = !drawer.hidden;
-            if (!drawer.hidden) syncDrawerValues();
-            renderToolbar();
-        } else if (act === 'prompt') {
-            await openPromptPopup();
-            renderToolbar();
-        } else if (act === 'taocan') {
-            if (!openTaocanPopup) { toast('info', '电脑套餐面板还没加载好，稍后再试'); return; }
-            await openTaocanPopup();
-        } else if (act === 'last') {
-            const id = lastStoryId();
-            if (id < 0) { toast('info', '这个聊天里还没有正文'); return; }
-            toast('info', '开始配图，大约一分钟');
-            enqueue(() => drawAndAttachForce(id), '手动配图');
-        } else if (act === 'sd') {
-            const native = document.getElementById('sd_gen');
-            if (!native) { toast('info', '没找到酒馆自带的「生成图片」，先在扩展里打开「图像生成」'); return; }
-            closeThisDialog();
-            setTimeout(() => native.click(), 350);
-        }
-    });
-
-    ['focus', 'pointerdown', 'touchstart', 'mousedown'].forEach((name) => {
-        profileSelect.addEventListener(name, () => fillProfileSelect(profileSelect, profileEmpty), { passive: true });
-    });
-    profileSelect.addEventListener('change', () => {
-        settings().autoImageProfile = profileSelect.value;
-        save();
-        const extSelect = document.getElementById('tt-autoimg-profile');
-        if (extSelect) extSelect.value = profileSelect.value;
-        document.dispatchEvent(new CustomEvent(WAND_REFRESH_EVENT));
-        renderToolbar();
-    });
-
-    const bindDrawerCheck = (el, key, extId, after) => {
-        el.addEventListener('change', () => {
-            settings()[key] = !!el.checked;
-            save();
-            const extBox = document.getElementById(extId);
-            if (extBox) extBox.checked = !!el.checked;
-            after?.();
-        });
-    };
-    bindDrawerCheck(chkPortrait, 'autoImagePortrait', 'tt-autoimg-portrait');
-    bindDrawerCheck(chkQuiet, 'autoImageQuietToast', 'tt-autoimg-quiet', applyQuietToast);
-    bindDrawerCheck(chkClean, 'autoImageCleanView', 'tt-autoimg-clean', applyQuietToast);
-
-    box.querySelector('.tt-cast-add-btn').addEventListener('click', () => {
-        addForm.hidden = !addForm.hidden;
-        if (!addForm.hidden) newNameInput.focus();
-    });
-    box.querySelector('.tt-cast-new-cancel').addEventListener('click', () => {
-        addForm.hidden = true;
-    });
-    box.querySelector('.tt-cast-new-ok').addEventListener('click', async () => {
-        const name = newNameInput.value.trim();
-        const desc = newDescInput.value.trim();
-        if (!name) { toast('info', '先填一下角色名字'); newNameInput.focus(); return; }
-        const s = settings();
-        if (!s.autoImageProfile || !profiles().some((p) => p.id === s.autoImageProfile)) {
-            drawer.hidden = false;
-            syncDrawerValues();
-            renderToolbar();
-            toast('warning', '先在上面选一个「写词模型」');
-            return;
-        }
-        if (cast()[name] && !await confirmPopup(`「${name}」已经有定妆照了，要按新描述重新建并覆盖吗？`)) return;
-        addForm.hidden = true;
-        newNameInput.value = '';
-        newDescInput.value = '';
-        toast('info', `正在给「${name}」生成长相并画第一张定妆照，大约一分钟`);
-        enqueue(() => createCastRole(name, desc), '新加定妆照');
-    });
-
-    castList.addEventListener('click', onCastClick);
-    castList.addEventListener('change', onCastChange);
-
-    chatPics.addEventListener('click', (event) => {
-        const btn = event.target.closest?.('.tt-em-pic-save');
-        if (!btn) return;
-        const src = btn.dataset.src || btn.closest('.tt-em-pic')?.querySelector('img')?.getAttribute('src');
-        if (src) saveImage(src).catch((error) => toast('error', '保存失败：' + (error?.message || error)));
-    });
-
-    unifiedBox = box;
-    try {
-        await context.callGenericPopup(box, context.POPUP_TYPE.TEXT, '', { wide: true, large: true, okButton: '关闭', allowVerticalScrolling: true });
-    } finally {
-        if (unifiedBox === box) unifiedBox = null;
-    }
 }
 
 async function openHubPopup() {
-    return openImageUnifiedPopup();
+    const context = ctx();
+    if (!context?.callGenericPopup) { toast('info', '弹不出窗口'); return; }
+    const box = document.createElement('div');
+    box.className = 'tt-autoimg tt-hub';
+    const paint = () => { box.innerHTML = hubHtml(); };
+    paint();
+    box.addEventListener('change', (event) => {
+        if (event.target?.id !== 'tt-hub-on') return;
+        const s = settings();
+        s.autoImageEnabled = !!event.target.checked;
+        if (!s.autoImageEnabled) latestJob++; // 关掉时排着队、还没画的那张也不画了
+        save();
+        syncToggleUi();
+        vlog('配图', `出图开关 → ${s.autoImageEnabled ? '开' : '关'}（魔法棒「出图」）`);
+        paint();
+    });
+    box.addEventListener('click', async (event) => {
+        const card = event.target.closest?.('.tt-hub-card');
+        const act = event.target.closest?.('.tt-hub-act');
+        if (!card && !act) return;
+        if (!settings().autoImageEnabled) { toast('info', '出图关着，先把上面的开关打开'); return; }
+        if (card) {
+            const c = hubCards().find((x) => x.key === card.dataset.key);
+            await c?.open();
+            paint(); // 从卡里回来，绿字（正在用哪套、几个角色）跟着更新
+        } else if (act.dataset.act === 'last') {
+            drawLast();
+        } else if (act.dataset.act === 'sd') {
+            // 酒馆自带「生成图片」点了是个小菜单（你自己 / 整个故事 / 最后的信息 / 给我发一张……），会被这页挡在后面：先关这页再点
+            const native = document.getElementById('sd_gen');
+            if (!native) { toast('info', '没找到酒馆自带的「生成图片」，先在扩展里打开「图像生成」'); return; }
+            box.closest('dialog')?.querySelector('.popup-button-ok')?.click();
+            setTimeout(() => native.click(), 350);
+        }
+    });
+    await context.callGenericPopup(box, context.POPUP_TYPE.TEXT, '', { wide: true, large: true, okButton: '关闭', allowVerticalScrolling: true });
 }
 
 // 本扩展在魔法棒里的项。贴底顺序在 wand-menu.js 的 OWN_WAND 里管
@@ -1695,7 +1393,7 @@ export function initStoryImage() {
             PROFILE_EVENTS.forEach((name) => types[name] && context.eventSource.on(types[name], profileListener));
         }
         if (!chatListener && types.CHAT_CHANGED) {
-            chatListener = () => { renderCast(); renderUnifiedChatPics(); };
+            chatListener = () => renderCast();
             context.eventSource.on(types.CHAT_CHANGED, chatListener);
         }
     }
@@ -1727,12 +1425,11 @@ export function cleanupStoryImage() {
     document.getElementById(SETTINGS_ID)?.remove();
     WAND_ITEMS.forEach((w) => document.getElementById(w.id)?.remove());
     castPanel = null;
-    unifiedBox = null;
     settingsEditor = null;
     promptEditors.clear();
     document.getElementById(QUIET_STYLE_ID)?.remove();
-    document.body?.classList.remove('tt-autoimg-quiet', 'tt-autoimg-clean');
+    document.body?.classList.remove('tt-autoimg-quiet');
 }
 
 // 给电脑上的自测脚本用
-export const __test = { attach, markOf, cleanTags, plainText, parsePlan, buildPrompt, packLook, ANIMA36_TEXT, ANIMA36_TEXT_V1, portraitPrompt, parseJsonReply, PORTRAIT_PICK_PROMPT, DEFAULT_PROMPT, REVISE_PROMPT, PRESETS, settings, presetText, cast, getImageSummary, openImageUnifiedPopup, openCastPopup, collectChatPics };
+export const __test = { attach, markOf, cleanTags, plainText, parsePlan, buildPrompt, packLook, ANIMA36_TEXT, ANIMA36_TEXT_V1, portraitPrompt, parseJsonReply, PORTRAIT_PICK_PROMPT, DEFAULT_PROMPT, REVISE_PROMPT, PRESETS, settings, presetText, cast };

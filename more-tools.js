@@ -4,7 +4,6 @@
 // 卡片点了就先关这页，再替用户点原来那一项，功能一点没改。样子跟魔法棒「出图」那页一套（.tt-hub）。
 
 import { openErrorList, errorSummary } from './error-dot.js';
-import { openExtraModelsHub } from './extra-models.js';
 
 const MENU_ID = 'option_tt_more';
 const ctx = () => globalThis.SillyTavern?.getContext?.();
@@ -65,7 +64,7 @@ function mvuSummary() {
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-export async function jumpToMvu(part) {
+async function jumpToMvu(part) {
     if (!document.getElementById('rm_extensions_block')?.classList.contains('openDrawer')) {
         document.querySelector('#extensions-settings-button .drawer-toggle')?.click();
         await wait(400);
@@ -121,7 +120,7 @@ async function openMvuPage() {
 }
 
 const CARDS = [
-    { key: 'mvu', icon: 'fa-microchip', name: '额外模型解析', desc: '变量用哪个模型、哪套预设来算；改接口、改预设', now: mvuSummary, open: () => openExtraModelsHub('text') },
+    { key: 'mvu', icon: 'fa-microchip', name: '额外模型解析', desc: '变量用哪个模型、哪套预设来算；改接口、改预设', now: mvuSummary, open: openMvuPage },
     { key: 'errors', icon: 'fa-triangle-exclamation', name: '报错清单', desc: '后台出过的问题，能整份复制给 AI', now: errorSummary, open: openErrorList },
     { key: 'log', icon: 'fa-clipboard-list', name: '测试日志', desc: '每条消息的变量处理记录，查问题用', target: 'option_tt_test_log' },
     { key: 'library', icon: 'fa-box-archive', name: '总结库', desc: '存过的总结，换新聊天时接着用', target: 'option_tt_summary_library' },

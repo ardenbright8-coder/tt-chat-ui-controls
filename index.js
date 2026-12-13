@@ -20,7 +20,6 @@ import { initErrorDot, cleanupErrorDot } from './error-dot.js';
 import { initMoreTools, cleanupMoreTools } from './more-tools.js';
 import { initOpencodeSession, cleanupOpencodeSession } from './opencode-session.js';
 import { initMvuWatch, cleanupMvuWatch } from './mvu-watch.js';
-import { initSyncLabels, cleanupSyncLabels } from './sync-labels.js';
 
 const EXTENSION_KEY = 'chat-text-color';
 
@@ -837,7 +836,6 @@ export async function init() {
     initMoreTools();
     initOpencodeSession();
     initMvuWatch();
-    initSyncLabels();
     if (initialized) {
         mountUi();
         return;
@@ -873,7 +871,6 @@ export async function cleanup() {
     cleanupMoreTools();
     cleanupOpencodeSession();
     cleanupMvuWatch();
-    cleanupSyncLabels();
     cleanupVarLog();
     cleanupContextLock();
     cleanupPromptDetachGuard();

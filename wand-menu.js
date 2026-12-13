@@ -67,8 +67,8 @@ const OPTION_ITEMS = [
     { key: 'impersonate', ids: ['option_impersonate'], match: ['AI帮答', 'Impersonate'], name: 'AI 帮答', desc: '让 AI 替你写一条你要说的话' },
     { key: 'continue', ids: ['option_continue'], match: ['继续', 'Continue'], name: '继续', desc: '让 AI 接着上一条往下写。底下已经有继续按钮' },
 ];
-// 用户 2026-10-04 定的：这几项默认收起来；2026-10-31 加作者注释（optionsHiddenAn）；2026-12-13 加切换全屏（optionsHiddenFullscreen）
-const DEFAULT_OPTIONS_HIDDEN = ['cfg', 'logprobs', 'checkpoint', 'close', 'regen', 'impersonate', 'continue', 'an', 'fullscreen'];
+// 用户 2026-10-04 定的：这几项默认收起来；2026-10-31 加作者注释（「完全没用过」），老设置补一次（optionsHiddenAn）
+const DEFAULT_OPTIONS_HIDDEN = ['cfg', 'logprobs', 'checkpoint', 'close', 'regen', 'impersonate', 'continue', 'an'];
 let panelTab = 'wand';
 
 let observer = null;
@@ -90,11 +90,6 @@ function settings() {
     if (!s.optionsHiddenAn) {
         s.optionsHiddenAn = true;
         if (!s.optionsHidden.includes('an')) s.optionsHidden.push('an');
-        save();
-    }
-    if (!s.optionsHiddenFullscreen) {
-        s.optionsHiddenFullscreen = true;
-        if (!s.optionsHidden.includes('fullscreen')) s.optionsHidden.push('fullscreen');
         save();
     }
     return s;
