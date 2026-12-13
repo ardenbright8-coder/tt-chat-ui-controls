@@ -16,6 +16,8 @@ const LAST_KEY = 'tt-error-list-last';
 const DOT_ID = 'tt-error-dot';
 const MAX_RAW = 1500;
 const MVU_TOAST = /\[MVU|MVU额外模型|变量更新中/;
+const MVU_ENDPOINT = /\/v1beta\/openai\/v1\/chat\/completions/i;
+const MVU_HANDSHAKE = /could not establish a secure connection/i;
 const SD_DOWN = /SD request failed|object_info/i;
 const ctx = () => globalThis.SillyTavern?.getContext?.();
 
@@ -24,7 +26,7 @@ const KINDS = [
     { key: 'sd', test: SD_DOWN, name: '出图连不上电脑', fix: '电脑上的 ComfyUI 没开，或者手机跟电脑不在一个网里。不出图可以不管' },
     { key: 'auth', test: /unauthori[sz]ed|\b401\b|\b403\b|invalid.{0,30}(token|key|authorization)|api key not valid|permission_denied|incorrect api key/i, name: '密钥被拒', fix: '这把 API 密钥错了、过期了或者被停了。去对应的连接设置里换一把' },
     { key: 'quota', test: /\b429\b|rate.?limit|quota|resource_exhausted|insufficient|余额|额度/i, name: '额度用完或调用太勤', fix: '这家的额度用完了，或者一分钟内调得太多。等一会儿，或者充值 / 换一家' },
-    { key: 'net', test: /timed? ?out|etimedout|failed to fetch|networkerror|econnrefused|econnreset|enotfound|socket hang up|network/i, name: '连不上', fix: '网断了，或者那个地址打不开。看看网络和代理' },
+    { key: 'net', test: /timed? ?out|etimedout|failed to fetch|networkerror|econnrefused|econnreset|enotfound|socket hang up|network|could not establish a secure connection|secure connection|tls|ssl|handshake/i, name: '连不上', fix: '网断了，或者那个地址打不开。看看网络和代理' },
     { key: 'server', test: /\b50[0234]\b|internal server error|bad gateway|service unavailable|overloaded/i, name: '对方服务器出问题', fix: '不是你这边的事，那家服务器忙或者坏了。过一会儿再试' },
     { key: 'other', test: /./, name: '其他报错', fix: '看下面的原文，复制给 AI 看' },
 ];
@@ -77,9 +79,15 @@ function toastText(el) {
 // 主聊天跟变量更新常常挨着发，「后端错误」框本身不写是谁调的（v1.18.44：主聊天 AI Studio 的 403 被记成了 MVU）
 function sourceOf(text) {
     if (SD_DOWN.test(text)) return '出图（图像生成）';
-    if (MVU_TOAST.test(text)) return '变量更新（MVU 额外模型）';
+    if (MVU_TOAST.test(text) || MVU_ENDPOINT.test(text)) return '变量更新（MVU 额外模型）';
     if (Date.now() - lastMvuAt < 60000) return '主聊天或变量更新（两个挨着发，分不清）';
     return '酒馆';
+}
+
+function isMvuError(text) {
+    return MVU_TOAST.test(text)
+        || MVU_ENDPOINT.test(text)
+        || ((busy || Date.now() - lastMvuAt < 30000) && MVU_HANDSHAKE.test(text));
 }
 
 // 同一种问题的认法：来源 + 原因 + 原文去掉数字（时间、次数、编号每次不一样）
@@ -118,9 +126,10 @@ function onToast(el) {
     // 出图关着时 story-image.js 已经把这种红框挡了，这里也不记（用户关了出图就是不想听它）
     if (SD_DOWN.test(text) && !settings().autoImageEnabled) return;
     const first = record(title, message);
-    if (!first) {
+    const mvuErr = isMvuError(text);
+    if (mvuErr || !first) {
         el.remove();
-        vlog('报错清单', `同一个问题又出了一次，没弹：${title} ${message}`.slice(0, 300));
+        vlog('报错清单', `${mvuErr ? 'MVU 额外模型报错，已静默收进小点' : '同一个问题又出了一次，没弹'}：${title} ${message}`.slice(0, 300));
     }
 }
 
