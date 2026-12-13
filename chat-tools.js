@@ -10,7 +10,7 @@
 import { tip } from './tip.js';
 import { vlog } from './var-log.js';
 import { openPromptBook } from './text-editor.js';
-import { watchHtml, onWatchChange, watchAction } from './mvu-watch.js';
+import { openExtraModelsHub } from './extra-models.js';
 
 const EXTENSION_KEY = 'chat-text-color';
 const SETTINGS_ID = 'tt-chat-tools-settings';
@@ -20,6 +20,8 @@ const BOTTOM_MENU_ID = 'option_tt_bottom';
 const PROMPTS_MENU_ID = 'option_tt_prompts';
 const PROMPT_KEY = 'tt_deepen';
 const VAR_BUTTONS = ['重新处理变量', '重新读取初始变量'];
+// v1.18.49 默认只收这几个变量按钮，别的角色卡按钮都留外面（用户 2026-12-13：「额外模型解析跟增量校正额外模型解析，这两个可以隐藏掉」）
+const DEFAULT_HIDDEN_BUTTONS = ['重试额外模型解析', '增量校正额外模型解析', ...VAR_BUTTONS];
 const HIDE_CLASS = 'tt-varbtn-hidden';
 const EMPTY_BAR = 'tt-qrbar-empty';
 const ctx = () => globalThis.SillyTavern?.getContext?.();
@@ -88,9 +90,12 @@ let bound = false;
 
 function settings() {
     const all = ctx()?.extensionSettings;
-    if (!all) return { varsInMenu: true, deepenButton: true, sendTakeover: true, deepenPrompt: DEEPEN_3, deepenTextPrompt: DEEPEN_TEXT_3, sendPrompt: SEND_3, pushPrompt: PUSH_3 };
+    if (!all) return { varsInMenu: true, qrHiddenButtons: [...DEFAULT_HIDDEN_BUTTONS], deepenButton: true, sendTakeover: true, deepenPrompt: DEEPEN_3, deepenTextPrompt: DEEPEN_TEXT_3, sendPrompt: SEND_3, pushPrompt: PUSH_3 };
     const s = all[EXTENSION_KEY] = all[EXTENSION_KEY] || {};
     if (typeof s.varsInMenu !== 'boolean') s.varsInMenu = true;
+    // v1.18.48 是「全收、勾了才放外面」（qrPinnedButtons），1.18.49 改成「只收名单上的」，旧勾选不用了
+    if (!Array.isArray(s.qrHiddenButtons)) s.qrHiddenButtons = [...DEFAULT_HIDDEN_BUTTONS];
+    delete s.qrPinnedButtons;
     if (typeof s.deepenButton !== 'boolean') s.deepenButton = true;
     if (typeof s.hideAgentButton !== 'boolean') s.hideAgentButton = true;
     if (typeof s.sendTakeover !== 'boolean') s.sendTakeover = true;
@@ -114,22 +119,72 @@ function settings() {
 }
 const save = () => ctx()?.saveSettingsDebounced?.();
 
-// ---------------------------------------------------------------- 变量按钮：藏掉那排，≡ 里点开用
+// ---------------------------------------------------------------- 角色卡底部脚本按钮收纳：只收名单上的（默认那两个额外模型解析按钮），收纳箱里勾「放外面」就露出来
 
 function varButtons() {
-    return [...document.querySelectorAll('#send_form .qr--button')].filter((el) => VAR_BUTTONS.includes((el.textContent || '').trim()));
+    return [...document.querySelectorAll('#send_form #qr--bar .qr--button')].filter((el) => VAR_BUTTONS.includes((el.textContent || '').trim()));
+}
+
+function hiddenButtonSet() {
+    const list = settings().qrHiddenButtons;
+    return new Set(Array.isArray(list) ? list : []);
+}
+
+export function listQrBarButtons() {
+    const hidden = hiddenButtonSet();
+    const seen = new Set();
+    const out = [];
+    for (const el of document.querySelectorAll('#send_form #qr--bar .qr--button')) {
+        const name = (el.textContent || '').trim();
+        if (!name || seen.has(name)) continue;
+        seen.add(name);
+        out.push({ name, pinned: !hidden.has(name) });
+    }
+    return out;
+}
+
+export function setQrButtonPinned(name, pinned) {
+    const trimmed = String(name ?? '').trim();
+    if (!trimmed) return;
+    const s = settings();
+    const cur = Array.isArray(s.qrHiddenButtons) ? s.qrHiddenButtons : [];
+    s.qrHiddenButtons = pinned
+        ? cur.filter((x) => x !== trimmed)
+        : [...new Set([...cur, trimmed])];
+    save();
+    applyBar();
+}
+
+export function triggerQrButton(name) {
+    const trimmed = String(name ?? '').trim();
+    if (!trimmed) return false;
+    const target = [...document.querySelectorAll('#send_form #qr--bar .qr--button')]
+        .find((el) => (el.textContent || '').trim() === trimmed);
+    if (!target) return false;
+    target.click();
+    return true;
 }
 
 function applyBar() {
     const on = settings().varsInMenu;
-    document.querySelectorAll(`.${HIDE_CLASS}`).forEach((el) => { if (!on) el.classList.remove(HIDE_CLASS); });
-    if (on) {
-        for (const button of varButtons()) {
-            const group = button.closest('.qr--buttons');
-            // 一组里只有这两个就整组藏（连间距一起），混着别的按钮就只藏这两个
-            const onlyVars = group && [...group.querySelectorAll('.qr--button')].every((b) => VAR_BUTTONS.includes((b.textContent || '').trim()));
-            const target = onlyVars ? group : button;
-            if (!target.classList.contains(HIDE_CLASS)) target.classList.add(HIDE_CLASS);
+    if (!on) {
+        document.querySelectorAll(`.${HIDE_CLASS}`).forEach((el) => el.classList.remove(HIDE_CLASS));
+    } else {
+        const hidden = hiddenButtonSet();
+        const shouldHide = (el) => hidden.has((el.textContent || '').trim());
+        for (const group of document.querySelectorAll('#send_form #qr--bar .qr--buttons')) {
+            const btns = [...group.querySelectorAll('.qr--button')];
+            const hideGroup = btns.length > 0 && btns.every(shouldHide);
+            if (group.classList.contains(HIDE_CLASS) !== hideGroup) group.classList.toggle(HIDE_CLASS, hideGroup);
+            for (const b of btns) {
+                const hideBtn = !hideGroup && shouldHide(b);
+                if (b.classList.contains(HIDE_CLASS) !== hideBtn) b.classList.toggle(HIDE_CLASS, hideBtn);
+            }
+        }
+        for (const button of document.querySelectorAll('#send_form #qr--bar .qr--button')) {
+            if (button.closest('.qr--buttons')) continue;
+            const hideBtn = shouldHide(button);
+            if (button.classList.contains(HIDE_CLASS) !== hideBtn) button.classList.toggle(HIDE_CLASS, hideBtn);
         }
     }
     // 整排都藏光了就把这排也收起来，不留一条空白
@@ -160,59 +215,6 @@ function closeOptionsMenu() {
     if (menu && getComputedStyle(menu).display !== 'none') document.getElementById('options_button')?.click();
 }
 
-async function openVarsPopup() {
-    const context = ctx();
-    const box = document.createElement('div');
-    box.className = 'tt-vars-pop';
-    const found = varButtons();
-    // v1.18.45 上面加一块「变量是谁算的」（mvu-watch.js），用户 10-31：「我得监控一下它到底用没用变量」
-    box.innerHTML = `<h3 class="tt-tip-row">变量 ${tip('上面一块：这张卡的变量是额外模型（MVU「额外模型解析」里填的那个，比如 deepseek）在算，还是主模型自己写；下面一行一轮，写着谁算的、成没成、几秒、改了几处。世界书条目名里没有 [mvu_update] 的卡，MVU 不叫额外模型。下面两个按钮是角色卡自带的（MVU 变量）。重新处理变量：把最后一条回复的变量重新算一遍，数值没变时点。重新读取初始变量：角色卡改了初始数值、或者开局变量坏了才用。')}</h3>`
-        + '<div class="tt-vars-watch"></div>'
-        + (found.length
-            ? VAR_BUTTONS.map((name) => `<button type="button" class="menu_button tt-vars-act" data-name="${name}">${name}</button>`).join('')
-            : '<small>这张角色卡没有变量按钮。</small>');
-    const watchBox = box.querySelector('.tt-vars-watch');
-    const paintWatch = async () => {
-        // 重画时把点开的目录保持点开
-        const open = [...watchBox.querySelectorAll('details')].map((d) => d.open);
-        try { watchBox.innerHTML = await watchHtml(); } catch (error) { watchBox.textContent = `读不到变量记录：${error?.message || error}`; return; }
-        [...watchBox.querySelectorAll('details')].forEach((d, i) => { if (open[i]) d.open = true; });
-    };
-    paintWatch();
-    const stopWatch = onWatchChange(paintWatch);
-    // 「每条给谁看」目录：右边下拉一改就存（mvu-watch.js 的 setPick）
-    box.addEventListener('change', async (event) => {
-        const sel = event.target.closest?.('.tt-mw select[data-uid]');
-        if (!sel) return;
-        sel.disabled = true;
-        await watchAction('pick', { uid: sel.dataset.uid, pick: sel.value });
-        paintWatch();
-    });
-    let popup = null;
-    box.addEventListener('click', async (event) => {
-        const watchAct = event.target.closest('.tt-mw-act');
-        if (watchAct) { await watchAction(watchAct.dataset.act); paintWatch(); return; }
-        const act = event.target.closest('.tt-vars-act');
-        if (!act) return;
-        const target = varButtons().find((b) => (b.textContent || '').trim() === act.dataset.name);
-        if (!target) { globalThis.toastr?.info?.('找不到这个按钮了', '变量'); return; }
-        vlog('变量按钮', `从 ≡ 菜单点了「${act.dataset.name}」`);
-        target.click();
-        popup?.completeAffirmative?.() ?? document.querySelector('.popup:last-of-type .popup-button-ok')?.click();
-    });
-    try {
-        if (!context?.callGenericPopup) return;
-        if (context.Popup && context.POPUP_TYPE) {
-            popup = new context.Popup(box, context.POPUP_TYPE.TEXT, '', { okButton: '关闭', wide: true, allowVerticalScrolling: true });
-            await popup.show();
-        } else {
-            await context.callGenericPopup(box, context.POPUP_TYPE.TEXT, '', { okButton: '关闭', wide: true, allowVerticalScrolling: true });
-        }
-    } finally {
-        stopWatch();
-    }
-}
-
 function mountMenuItem() {
     const list = document.querySelector('#options .options-content');
     if (!list) return false;
@@ -240,17 +242,16 @@ function mountMenuItem() {
         });
         list.append(item);
     }
-    // v1.18.46 「变量」放回 ≡ 第一层、一直在（用户 10-31：「把这个变量这块单独摘出来，放到那个一级目录里边」）；
-    // varsInMenu 只管藏不藏输入框上面那排大按钮
+    // ≡ 第一层「额外模型」（沿用 option_tt_vars，位置和挂载顺序不变）；varsInMenu 只管藏不藏输入框上面那排角色卡脚本按钮
     if (document.getElementById(MENU_ID)) return true;
     const item = document.createElement('a');
     item.id = MENU_ID;
-    item.title = '变量是谁算的、让额外模型接手、重新处理变量';
-    item.innerHTML = '<i class="fa-lg fa-solid fa-sliders"></i><span>变量</span>';
+    item.title = '文字与变量小模型、出图、变量记录与卡按钮收纳';
+    item.innerHTML = '<i class="fa-lg fa-solid fa-sliders"></i><span>额外模型</span>';
     item.addEventListener('click', (event) => {
         event.preventDefault();
         closeOptionsMenu();
-        openVarsPopup();
+        openExtraModelsHub();
     });
     list.append(item);
     return true;
@@ -576,7 +577,7 @@ function mountPanel() {
       <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
     </div>
     <div class="inline-drawer-content">
-      <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" id="tt-ct-vars"> <span>变量按钮收进 ≡ 菜单</span></label>${tip('输入框上面「重新处理变量」「重新读取初始变量」那排大按钮藏起来，改从 ≡ 菜单的「变量」点开用。')}</div>
+      <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" id="tt-ct-vars"> <span>变量按钮收进 ≡「额外模型」</span></label>${tip('输入框上面「重试额外模型解析」「增量校正额外模型解析」这类变量按钮收进 ≡ 菜单「额外模型 → 文字与变量 → 卡按钮收纳箱」里，别的角色卡按钮留在外面、排成一行。收纳箱里每个按钮都能勾「放外面」或取消。')}</div>
       <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" id="tt-ct-deepen"> <span>深入按钮</span></label>${tip('输入框上面快捷工具那一排的「深入」。点了另起一条新回复，AI 围着眼下这场戏写深一条，把人物立起来。输入框里先写几句（比如「我送了她一支玉簪」），点深入就当成这一轮的补充一起带上，不会作为你的消息发出去。')}</div>
       <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" id="tt-ct-agent"> <span>藏掉 Agent 按钮</span></label>${tip('发送按钮左边那个原子图标（TauriTavern 的 Agent 模式）。Agent 模式开着时按钮照常显示，方便关掉。')}</div>
       <div class="tt-tip-row"><label class="checkbox_label tt-hold-check"><input type="checkbox" id="tt-ct-send"> <span>接管发送</span></label>${tip('写了字点发送：带上「写好这一轮」，照你写的走、写得好看。空着点发送：另起一条新回复，带上「往下走」，不再接着上一条续写。关掉就是酒馆原来的发送。')}</div>
@@ -669,4 +670,4 @@ export function cleanupChatTools() {
     document.body?.classList.remove('tt-hide-agent');
 }
 
-export const __test = { applyBar, position, onDeepen, onSendClick, openPromptPicker, PROMPTS, settings, varButtons };
+export const __test = { applyBar, position, onDeepen, onSendClick, openPromptPicker, PROMPTS, settings, varButtons, listQrBarButtons, setQrButtonPinned, triggerQrButton };
